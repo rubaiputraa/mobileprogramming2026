@@ -56,7 +56,7 @@ public class SkorTerbaikFragment extends Fragment {
         );
 
         btnReset.setOnClickListener(v -> {
-//            new KonfirmasiResetDialogFragment().show(getParentFragmentManager(), "KonfirmasiReset"); NYUSUL :D
+            new KonfirmasiResetDialogFragment().show(getParentFragmentManager(), "KonfirmasiReset");
         });
     }
 
