@@ -116,43 +116,6 @@ Agar pengerjaan berjalan paralel tanpa saling menghambat dan menghindari konflik
 | :---- | :---- | :---- | :---- | :---- | :----: |
 | **5.4.1** | Integrasi modul 5.1 – 5.3 dan pengujian alur lengkap **Vocabulary Games v.1.1** | Kelima fitur tambahan dikerjakan terpisah oleh Anggota 1, 2, dan 3. | Melakukan *merge* seluruh cabang ke repositori utama dan menguji skenario: cek versi **v.1.1** → input nama → buka About → main kuis & cek waktu di `RingkasanHasil` → cek nama & waktu di `SkorTerbaikFragment` → klik detail kata → buka tab `Credit` → jalankan fitur `Reset`. | Seluruh fitur berjalan sinkron tanpa error kompilasi, *force close*, maupun ketidaksesuaian kunci `SharedPreferences`. |Selesai|
 
-### Pembagian Tugas Maintenance (Sub-Paket WBS 5.5)
-
-Pembagian tugas berikut disesuaikan dengan kepemilikan berkas dan modul masing-masing anggota pada dokumen WBS agar pengerjaan tetap paralel tanpa konflik kode:
-
-* **Anggota 1 — Imam Rubai Putra (312410009) | *Core Architecture, ViewModel State & Lifecycle***
-* **Dasar Kedekatan WBS:** Bertanggung jawab atas arsitektur inti aplikasi, konfigurasi Gradle, manajemen siklus hidup (*lifecycle*), dan integrasi akhir.
-* **Tugas Maintenance:**
-1. Memastikan dependensi `androidx.lifecycle:lifecycle-viewmodel` tersedia di `build.gradle.kts`.
-2. Membuat kelas **`QuizViewModel.java`** untuk menyimpan state kuis (nomor soal, skor benar/salah, daftar opsi aktif, sisa waktu 15 detik, dan status jawaban) agar tidak ter-reset saat layar diputar.
-3. Memastikan pemanggilan `timer.cancel()` pada metode `onDestroyView()` di `QuizFragment.java`, lalu melakukan *merge* dan pengujian rotasi layar (*portrait* ↔ *landscape*).
-
-
-
-
-
-
-* Anggota 2 — Muhammad Anggoro Binadro (312410017) | *Struktur Layout Kuis & Opsi Programatik (`addView()`)* 
-* **Dasar Kedekatan WBS:** Pemilik modul `fragment_quiz.xml` dan `QuizFragment.java` yang menangani alur soal, pilihan jawaban, dan `CountDownTimer`.
-* **Tugas Maintenance:**
-1. Memperbarui `fragment_quiz.xml` dengan mengganti `RecyclerView` menjadi wadah `LinearLayout` (`containerOpsi`), menambahkan `badgeModeLevel`, dan `cardSoal`.
-2. Mengimplementasikan pembuatan tombol opsi jawaban secara programatik menggunakan **`containerOpsi.addView(...)`** (`bangunOpsiDinamis()`) dengan jumlah opsi dinamis sesuai tingkat kesulitan (**Easy: 3 pilihan**, **Medium: 4 pilihan**, **Difficult: 5 pilihan**).
-3. Menghubungkan alur `letsPlay()`, `periksaJawaban()`, dan `CountDownTimer` di `QuizFragment.java` agar membaca serta menyimpan state ke `QuizViewModel`.
-
-
-
-
-
-
-* **Anggota 3 — Jeremy Marcellino Limantoro (312410010) | *Perubahan Visual Dinamis per Mode & Pembersihan Adapter Lama***
-* **Dasar Kedekatan WBS:** Bertanggung jawab atas komponen visual antarmuka, pewarnaan status, dan perapian berkas tampilan.
-* **Tugas Maintenance:**
-1. Mengimplementasikan perubahan tema visual layout secara programatik berdasarkan mode permainan (`terapkanTemaModeDinamis()`), meliputi perubahan teks serta warna latar `badgeModeLevel` dan warna garis tepi (`strokeColor`) pada `cardSoal` (hijau untuk Easy, oranye untuk Medium, merah untuk Difficult).
-2. Mengatur perubahan status warna tombol opsi programatik secara dinamis saat jawaban dipilih atau waktu habis (`terapkanStatusJawabanPadaTombol()`).
-3. Menghapus berkas adapter lama (`OpsiAdapter.java` dan `item_opsi.xml`) yang sudah digantikan oleh `addView()`, serta memastikan tampilan skor terbaik tetap sinkron.
-
----
-
 ### Tabel WBS Tambahan
 
 | Kode WBS | Aktivitas | PIC | Kondisi Sebelum | Perubahan Sesudah | Validasi Tujuan | Status |
