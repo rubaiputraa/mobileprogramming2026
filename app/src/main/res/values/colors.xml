@@ -5,4 +5,7 @@
     <color name="opsi_netral">#FFFFFF</color>
     <color name="opsi_benar">#C8E6C9</color>
     <color name="opsi_salah">#FFCDD2</color>
+    <color name="rank_gold">#FFB300</color>
+    <color name="rank_silver">#78909C</color>
+    <color name="rank_bronze">#A1887F</color>
 </resources>

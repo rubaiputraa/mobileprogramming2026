@@ -25,9 +25,9 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Scanner;
-import java.util.Set;
 
 public class QuizFragment extends Fragment {
 
@@ -259,38 +259,15 @@ public class QuizFragment extends Fragment {
         hentikanTimer();
         viewModel.sudahDijawab = true;
 
-        int nilai = viewModel.skorBenar * 100 / viewModel.jumlahSoal;
         int totalDetik = (int) Math.max(1, Math.round(viewModel.waktuTerpakaiMs / 1000.0));
 
-        SharedPreferences prefs = requireContext()
-                .getSharedPreferences("PREF_SKOR_TERBAIK", Context.MODE_PRIVATE);
-        String levelKey = viewModel.levelTerpilih.toUpperCase();
-        String keySkor = "SKOR_" + levelKey;
-        String keyNama = "NAMA_" + levelKey;
-        String keyWaktu = "WAKTU_" + levelKey;
-
-        int skorLama = prefs.getInt(keySkor, 0);
-        int waktuLama = prefs.getInt(keyWaktu, Integer.MAX_VALUE);
-        if (waktuLama <= 0) {
-            waktuLama = Integer.MAX_VALUE;
-        }
-
-        SharedPreferences.Editor editor = prefs.edit();
-        boolean rekorBaru = (nilai > 0) &&
-                (nilai > skorLama || (nilai == skorLama && totalDetik < waktuLama));
-
-        if (rekorBaru) {
-            editor.putInt(keySkor, nilai);
-            editor.putString(keyNama, viewModel.namaPemain);
-            editor.putInt(keyWaktu, totalDetik);
-        }
-
-        Set<String> riwayatKata = new HashSet<>(prefs.getStringSet("RIWAYAT_KATA", new HashSet<>()));
-        for (String item : viewModel.listSalah) {
-            riwayatKata.add(item + "|" + viewModel.levelTerpilih);
-        }
-        editor.putStringSet("RIWAYAT_KATA", riwayatKata);
-        editor.apply();
+        // Simpan skor, nama, dan waktu ke leaderboard Top 3 sesuai level
+        simpanLeaderboard(
+                viewModel.levelTerpilih,
+                viewModel.namaPemain,
+                viewModel.skorBenar,
+                totalDetik
+        );
 
         HasilKuisDialogFragment dialog = HasilKuisDialogFragment.newInstance(
                 viewModel.levelTerpilih,
@@ -322,6 +299,58 @@ public class QuizFragment extends Fragment {
             }
         }
         scan.close();
+    }
+
+    private static class EntriSkor {
+        String nama;
+        int skor;
+        long waktu;
+
+        EntriSkor(String nama, int skor, long waktu) {
+            this.nama = nama;
+            this.skor = skor;
+            this.waktu = waktu;
+        }
+    }
+
+    private void simpanLeaderboard(String level, String namaBaru, int skorBaru, long waktuDetikBaru) {
+        if (getContext() == null) return;
+
+        SharedPreferences prefs = requireContext().getSharedPreferences("PREF_SKOR_TERBAIK", Context.MODE_PRIVATE);
+        String levelKey = level.trim().toUpperCase(Locale.ROOT);
+
+        List<EntriSkor> daftarSkor = new ArrayList<>();
+
+        for (int i = 1; i <= 3; i++) {
+            String namaLama = prefs.getString("NAMA_" + levelKey + "_" + i, "");
+            int skorLama = prefs.getInt("SKOR_" + levelKey + "_" + i, 0);
+            long waktuLama = prefs.getLong("WAKTU_" + levelKey + "_" + i, Long.MAX_VALUE);
+
+            if (!namaLama.isEmpty()) {
+                daftarSkor.add(new EntriSkor(namaLama, skorLama, waktuLama));
+            }
+        }
+
+        String namaValid = (namaBaru == null || namaBaru.trim().isEmpty()) ? "Pemain" : namaBaru.trim();
+        daftarSkor.add(new EntriSkor(namaValid, skorBaru, waktuDetikBaru));
+
+        Collections.sort(daftarSkor, (a, b) -> {
+            if (b.skor != a.skor) {
+                return Integer.compare(b.skor, a.skor);
+            }
+            return Long.compare(a.waktu, b.waktu);
+        });
+
+        SharedPreferences.Editor editor = prefs.edit();
+        int batas = Math.min(3, daftarSkor.size());
+        for (int i = 0; i < batas; i++) {
+            int rank = i + 1;
+            EntriSkor item = daftarSkor.get(i);
+            editor.putString("NAMA_" + levelKey + "_" + rank, item.nama);
+            editor.putInt("SKOR_" + levelKey + "_" + rank, item.skor);
+            editor.putLong("WAKTU_" + levelKey + "_" + rank, item.waktu);
+        }
+        editor.apply();
     }
 
     private void updateSkor() {
@@ -403,7 +432,6 @@ public class QuizFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        // Memastikan timer.cancel() dipanggil bersih saat view dihancurkan
         hentikanTimer();
         aturVisibilitasBottomNav(View.VISIBLE);
     }
