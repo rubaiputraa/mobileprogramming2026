@@ -147,11 +147,16 @@ public class QuizFragment extends Fragment {
         viewModel.kamus.clear();
         viewModel.kata.clear();
 
-        int resId = R.raw.vocab_easy;
+        int resId;
         if ("Medium".equalsIgnoreCase(level)) {
             resId = R.raw.vocab_medium;
+            viewModel.jumlahOpsi = 4;
         } else if ("Difficult".equalsIgnoreCase(level)) {
             resId = R.raw.vocab_difficult;
+            viewModel.jumlahOpsi = 5;
+        } else {
+            resId = R.raw.vocab_easy;
+            viewModel.jumlahOpsi = 3;
         }
         readFromFile(resId, viewModel.kamus, viewModel.kata);
     }

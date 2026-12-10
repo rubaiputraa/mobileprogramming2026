@@ -14,7 +14,7 @@ public class QuizViewModel extends ViewModel {
 
     public String levelTerpilih = "Easy";
     public String namaPemain = "Anonim";
-    public final int jumlahOpsi = 5;
+    public int jumlahOpsi = 3;
     public final int jumlahSoal = 5;
 
     public int soalKe = 0;
