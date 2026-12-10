@@ -6,8 +6,8 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.TextView;
 import android.widget.Button;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -45,94 +45,17 @@ public class SkorTerbaikFragment extends Fragment {
         });
     }
 
-//        public void muatDataSkorDanKosakata(){
-//            SharedPreferences prefs = requireContext().getSharedPreferences("PREF_SKOR_TERBAIK", Context.MODE_PRIVATE);
-//
-//
-//        tvRekorEasy.setText(formatTextRekor(prefs, "Easy", "EASY"));
-//        tvRekorMedium.setText(formatTextRekor(prefs, "Medium", "MEDIUM"));
-//        tvRekorDifficult.setText(formatTextRekor(prefs, "Difficult", "DIFFICULT"));
-//
-//        Set<String> rankingSet = prefs.getStringSet("RANKING_LOKAL", new HashSet<>());
-//        ArrayList<String> listMentah = new ArrayList<>(rankingSet);
-//
-//        Collections.sort(listMentah, (a, b) -> {
-//        String[] dataA = a.split("\\|");
-//        String[] dataB = b.split("\\|");
-//
-//        int nilaiA = dataA.length > 0 ? Integer.parseInt(dataA[0]) : 0;
-//        int nilaiB = dataB.length > 0 ? Integer.parseInt(dataB[0]) : 0;
-//        if (nilaiB != nilaiA) {
-//            return Integer.compare(nilaiB, nilaiA);
-//        }
-//
-//        int waktuA = dataA.length > 1 ? Integer.parseInt(dataA[1]) : Integer.MAX_VALUE;
-//        int waktuB = dataB.length > 1 ? Integer.parseInt(dataB[1]) : Integer.MAX_VALUE;
-//        return Integer.compare(waktuA, waktuB);
-//    });
-//
-//            ArrayList<String> daftarRanking = new ArrayList<>();
-//            int batasMax = Math.min(listMentah.size(), 10);
-//            for (int i = 0; i < batasMax; i++){
-//                String[] bagian = listMentah.get(i).split("\\|");
-//                String nilai = bagian.length > 0 ? bagian[0] : "0";
-//                String waktu = bagian.length > 1 ? bagian[1] : "0";
-//                String nama = bagian.length > 2 ? bagian[2] : "Anonim";
-//                String level = bagian.length > 3 ? bagian[3] : "Easy";
-//
-//                daftarRanking.add("#" + (i + 1) + " " + nama + " (" + level + ") - Skor: " + nilai + " (" + waktu + " detik)");
-//            }
-//
-//            if (daftarRanking.isEmpty()){
-//                daftarRanking.add("Belum ada data peringkat");
-//            }
-//
-//            ArrayAdapter<String> adapter = new ArrayAdapter<>(
-//                    requireContext(),
-//                    android.R.layout.simple_list_item_1,
-//                    daftarRanking
-//            );
-//            listKosakata.setAdapter(adapter);
-//        }
-
-//        private String formatTextRekor(SharedPreferences prefs, String labelLevel, String suffixKey){
-//            int skor = prefs.getInt("SKOR_" + suffixKey, 0);
-//            if (skor == 0){
-//                return labelLevel + ": Belum ada rekor";
-//            }
-//            String nama = prefs.getString("NAMA_" + suffixKey, "Anonim");
-//            int waktu = prefs.getInt("WAKTU_" + suffixKey, 0);
-//            return labelLevel + ": " + skor + " - oleh " + nama + " (" + waktu + " detik)";
-
-//        SharedPreferences prefs = requireContext()
-//                .getSharedPreferences("PREF_SKOR_TERBAIK", Context.MODE_PRIVATE);
-//
-//        int skorEasy = prefs.getInt("SKOR_EASY", 0);
-//        int skorMedium = prefs.getInt("SKOR_MEDIUM", 0);
-//        int skorDifficult = prefs.getInt("SKOR_DIFFICULT", 0);
-//
-//        tvRekorEasy.setText("Easy: " + skorEasy);
-//        tvRekorMedium.setText("Medium: " + skorMedium);
-//        tvRekorDifficult.setText("Difficult: " + skorDifficult);
-//
-//        Set<String> riwayatSet = prefs.getStringSet("RIWAYAT_KATA", new HashSet<>());
-//        ArrayList<String> daftarKata = new ArrayList<>(riwayatSet);
-//        if (daftarKata.isEmpty()) {
-//            daftarKata.add("Belum ada riwayat kosakata");
-//        }
-//
-//        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-//                requireContext(),
-//                android.R.layout.simple_list_item_1,
-//                daftarKata
-//        );
-//        listKosakata.setAdapter(adapter);
-//
-
-//    }
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (getView() != null) {
+            muatSemuaLeaderboard(getView());
+        }
+    }
 
     private void muatSemuaLeaderboard(View view) {
-        SharedPreferences prefs = requireContext().getSharedPreferences("PREF_SKOR_TERBAIK", Context.MODE_PRIVATE);
+        SharedPreferences prefs = requireContext()
+                .getSharedPreferences("PREF_SKOR_TERBAIK", Context.MODE_PRIVATE);
 
         // 1. Level Easy
         tampilkanRankingLevel(
@@ -162,12 +85,13 @@ public class SkorTerbaikFragment extends Fragment {
         );
     }
 
-    private void tampilkanRankingLevel(SharedPreferences prefs, String levelKey, TextView[] tvNama, TextView[] tvSkor, TextView[] tvWaktu) {
+    private void tampilkanRankingLevel(SharedPreferences prefs, String levelKey,
+                                       TextView[] tvNama, TextView[] tvSkor, TextView[] tvWaktu) {
         for (int i = 0; i < 3; i++) {
             int rank = i + 1;
             String nama = prefs.getString("NAMA_" + levelKey + "_" + rank, "");
             int skor = prefs.getInt("SKOR_" + levelKey + "_" + rank, 0);
-            long waktu = prefs.getLong("WAKTU_" + levelKey + "_" + rank, 0);
+            long waktu = prefs.getLong("WAKTU_" + levelKey + "_" + rank, 0L);
 
             if (nama.isEmpty()) {
                 tvNama[i].setText("Belum ada rekor");
@@ -184,7 +108,8 @@ public class SkorTerbaikFragment extends Fragment {
     }
 
     private void hapusSemuaDataLeaderboard() {
-        SharedPreferences prefs = requireContext().getSharedPreferences("PREF_SKOR_TERBAIK", Context.MODE_PRIVATE);
+        SharedPreferences prefs = requireContext()
+                .getSharedPreferences("PREF_SKOR_TERBAIK", Context.MODE_PRIVATE);
         SharedPreferences.Editor editor = prefs.edit();
 
         String[] levels = {"EASY", "MEDIUM", "DIFFICULT"};
@@ -195,13 +120,11 @@ public class SkorTerbaikFragment extends Fragment {
                 editor.remove("WAKTU_" + lvl + "_" + rank);
             }
         }
+        editor.remove("RIWAYAT_KATA");
         editor.apply();
 
-        // Segarkan tampilan langsung setelah reset
         if (getView() != null) {
             muatSemuaLeaderboard(getView());
         }
     }
-
-
 }

@@ -313,30 +313,43 @@ public class QuizFragment extends Fragment {
         hentikanTimer();
         viewModel.sudahDijawab = true;
 
-        int nilai = viewModel.skorBenar * 100 / viewModel.jumlahSoal;
-        int totalDetik = (int) Math.max(1, Math.round(viewModel.waktuTerpakaiMs / 1000.0));
+        long totalDetik = Math.max(1L, Math.round(viewModel.waktuTerpakaiMs / 1000.0));
 
         SharedPreferences prefs = requireContext()
                 .getSharedPreferences("PREF_SKOR_TERBAIK", Context.MODE_PRIVATE);
         String levelKey = viewModel.levelTerpilih.toUpperCase();
-        String keySkor = "SKOR_" + levelKey;
-        String keyNama = "NAMA_" + levelKey;
-        String keyWaktu = "WAKTU_" + levelKey;
-
-        int skorLama = prefs.getInt(keySkor, 0);
-        int waktuLama = prefs.getInt(keyWaktu, Integer.MAX_VALUE);
-        if (waktuLama <= 0) {
-            waktuLama = Integer.MAX_VALUE;
-        }
-
         SharedPreferences.Editor editor = prefs.edit();
-        boolean rekorBaru = (nilai > 0) &&
-                (nilai > skorLama || (nilai == skorLama && totalDetik < waktuLama));
 
-        if (rekorBaru) {
-            editor.putInt(keySkor, nilai);
-            editor.putString(keyNama, viewModel.namaPemain);
-            editor.putInt(keyWaktu, totalDetik);
+        // Simpan ke peringkat Top 3 per level jika minimal 1 soal terjawab benar
+        if (viewModel.skorBenar > 0) {
+            ArrayList<RekorEntry> daftarRekor = new ArrayList<>();
+
+            for (int rank = 1; rank <= 3; rank++) {
+                String namaLama = prefs.getString("NAMA_" + levelKey + "_" + rank, "");
+                int skorLama = prefs.getInt("SKOR_" + levelKey + "_" + rank, 0);
+                long waktuLama = prefs.getLong("WAKTU_" + levelKey + "_" + rank, Long.MAX_VALUE);
+                if (!namaLama.isEmpty() && skorLama > 0) {
+                    daftarRekor.add(new RekorEntry(namaLama, skorLama, waktuLama));
+                }
+            }
+
+            daftarRekor.add(new RekorEntry(viewModel.namaPemain, viewModel.skorBenar, totalDetik));
+
+            Collections.sort(daftarRekor, (a, b) -> {
+                if (b.skor != a.skor) {
+                    return Integer.compare(b.skor, a.skor);
+                }
+                return Long.compare(a.waktu, b.waktu);
+            });
+
+            int batas = Math.min(3, daftarRekor.size());
+            for (int i = 0; i < batas; i++) {
+                int rank = i + 1;
+                RekorEntry entry = daftarRekor.get(i);
+                editor.putString("NAMA_" + levelKey + "_" + rank, entry.nama);
+                editor.putInt("SKOR_" + levelKey + "_" + rank, entry.skor);
+                editor.putLong("WAKTU_" + levelKey + "_" + rank, entry.waktu);
+            }
         }
 
         Set<String> riwayatKata = new HashSet<>(prefs.getStringSet("RIWAYAT_KATA", new HashSet<>()));
@@ -352,7 +365,7 @@ public class QuizFragment extends Fragment {
                 viewModel.skorBenar,
                 viewModel.skorSalah,
                 viewModel.jumlahSoal,
-                totalDetik
+                (int) totalDetik
         );
         dialog.show(getParentFragmentManager(), "HasilKuisDialog");
     }
@@ -459,5 +472,17 @@ public class QuizFragment extends Fragment {
         super.onDestroyView();
         hentikanTimer();
         aturVisibilitasBottomNav(View.VISIBLE);
+    }
+
+    private static class RekorEntry {
+        final String nama;
+        final int skor;
+        final long waktu;
+
+        RekorEntry(String nama, int skor, long waktu) {
+            this.nama = nama;
+            this.skor = skor;
+            this.waktu = waktu;
+        }
     }
 }
