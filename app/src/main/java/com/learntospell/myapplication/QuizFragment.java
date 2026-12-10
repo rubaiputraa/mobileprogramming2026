@@ -2,13 +2,17 @@ package com.learntospell.myapplication;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.os.CountDownTimer;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
@@ -17,24 +21,22 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
+import java.util.HashSet;
 import java.util.Scanner;
+import java.util.Set;
 
 public class QuizFragment extends Fragment {
 
     private QuizViewModel viewModel;
 
-    private RecyclerView rvOpsi;
-    private OpsiAdapter adapter;
+    private LinearLayout containerOpsi;
     private TextView textHasil, textSkor, textWaktu, textSoal;
 
     private static final String TAG_TIMER = "Timer";
@@ -108,21 +110,12 @@ public class QuizFragment extends Fragment {
         textSkor = view.findViewById(R.id.skor);
         textWaktu = view.findViewById(R.id.waktu);
         textSoal = view.findViewById(R.id.vocab);
-        rvOpsi = view.findViewById(R.id.opsi);
+        containerOpsi = view.findViewById(R.id.containerOpsi);
         Button tombolBerikutnya = view.findViewById(R.id.tombolBerikutnya);
-
-        rvOpsi.setLayoutManager(new LinearLayoutManager(requireContext()));
-        adapter = new OpsiAdapter(position -> {
-            if (!viewModel.sudahDijawab) {
-                periksaJawaban(position);
-                Log.d("VocabQuiz", "Opsi diklik: posisi " + position);
-            }
-        });
-        rvOpsi.setAdapter(adapter);
 
         tombolBerikutnya.setOnClickListener(v -> letsPlay());
 
-        // Inisialisasi sesi hanya dijalankan sekali agar tidak ter-reset saat layar diputar
+        // Inisialisasi sesi hanya dijalankan sekali agar aman saat rotasi layar
         if (!viewModel.isInitialized) {
             if (getArguments() != null) {
                 if (getArguments().getString("KEY_LEVEL") != null) {
@@ -143,6 +136,7 @@ public class QuizFragment extends Fragment {
         }
     }
 
+    // Menentukan kamus dan jumlah opsi jawaban dinamis sesuai level
     private void muatKamusSesuaiLevel(String level) {
         viewModel.kamus.clear();
         viewModel.kata.clear();
@@ -161,21 +155,76 @@ public class QuizFragment extends Fragment {
         readFromFile(resId, viewModel.kamus, viewModel.kata);
     }
 
+    // Membuat tombol opsi jawaban secara programatik menggunakan addView()
+    private void bangunOpsiDinamis() {
+        containerOpsi.removeAllViews();
+        float density = getResources().getDisplayMetrics().density;
+        int marginBawahPx = (int) (10 * density);
+        int radiusPx = (int) (12 * density);
+
+        for (int i = 0; i < viewModel.opsiSekarang.size(); i++) {
+            final int posisi = i;
+            String teksOpsi = viewModel.opsiSekarang.get(i);
+
+            MaterialButton btnOpsi = new MaterialButton(
+                    requireContext(),
+                    null,
+                    com.google.android.material.R.attr.materialButtonOutlinedStyle
+            );
+
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            params.setMargins(0, 0, 0, marginBawahPx);
+            btnOpsi.setLayoutParams(params);
+            btnOpsi.setCornerRadius(radiusPx);
+            btnOpsi.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            btnOpsi.setPadding(36, 28, 36, 28);
+            btnOpsi.setAllCaps(false);
+            btnOpsi.setText((char) ('A' + i) + ".  " + teksOpsi);
+
+            btnOpsi.setOnClickListener(v -> {
+                if (!viewModel.sudahDijawab) {
+                    periksaJawaban(posisi);
+                    Log.d("VocabQuiz", "Opsi programatik diklik: posisi " + posisi);
+                }
+            });
+
+            containerOpsi.addView(btnOpsi);
+        }
+
+        if (viewModel.sudahDijawab) {
+            tandaiStatusTombolOpsi();
+        }
+    }
+
+    private void tandaiStatusTombolOpsi() {
+        String jawabanBenar = viewModel.kamus.get(viewModel.soalSekarang);
+
+        for (int i = 0; i < containerOpsi.getChildCount(); i++) {
+            View child = containerOpsi.getChildAt(i);
+            if (!(child instanceof MaterialButton)) continue;
+
+            MaterialButton btn = (MaterialButton) child;
+            btn.setEnabled(false);
+
+            String teksItem = viewModel.opsiSekarang.get(i);
+            if (teksItem.equals(jawabanBenar)) {
+                btn.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#2E7D32")));
+                btn.setTextColor(Color.WHITE);
+            } else if (i == viewModel.posisiDipilih) {
+                btn.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#C62828")));
+                btn.setTextColor(Color.WHITE);
+            }
+        }
+    }
+
     private void pulihkanTampilanDariViewModel() {
         textSoal.setText(viewModel.soalSekarang);
         textHasil.setText(viewModel.teksHasil);
         updateSkor();
-
-        int indeksBenar = viewModel.opsiSekarang.indexOf(viewModel.kamus.get(viewModel.soalSekarang));
-        adapter.setOpsi(viewModel.opsiSekarang, indeksBenar);
-
-        if (viewModel.sudahDijawab) {
-            if (viewModel.posisiDipilih >= 0) {
-                adapter.tandaiJawaban(viewModel.posisiDipilih);
-            } else if (viewModel.posisiDipilih == -2) {
-                adapter.tandaiWaktuHabis();
-            }
-        }
+        bangunOpsiDinamis();
 
         long detikTersisa = (viewModel.sisaMs + 999) / 1000;
         textWaktu.setText(detikTersisa + " detik");
@@ -205,16 +254,15 @@ public class QuizFragment extends Fragment {
         Collections.shuffle(acak);
         viewModel.soalSekarang = acak.get(0);
 
-        for (int i = 0; i < viewModel.jumlahOpsi; i++) {
+        int batasOpsi = Math.min(viewModel.jumlahOpsi, acak.size());
+        for (int i = 0; i < batasOpsi; i++) {
             viewModel.opsiSekarang.add(viewModel.kamus.get(acak.get(i)));
         }
         Collections.shuffle(viewModel.opsiSekarang);
 
         textSoal.setText(viewModel.soalSekarang);
         updateSkor();
-
-        int indeksBenar = viewModel.opsiSekarang.indexOf(viewModel.kamus.get(viewModel.soalSekarang));
-        adapter.setOpsi(viewModel.opsiSekarang, indeksBenar);
+        bangunOpsiDinamis();
 
         viewModel.sisaMs = QuizViewModel.DURASI_SOAL;
         mulaiTimer(viewModel.sisaMs);
@@ -224,7 +272,6 @@ public class QuizFragment extends Fragment {
         viewModel.sudahDijawab = true;
         viewModel.posisiDipilih = position;
         hentikanTimer();
-        adapter.tandaiJawaban(position);
 
         String benar = viewModel.kamus.get(viewModel.soalSekarang);
         String diklik = viewModel.opsiSekarang.get(position);
@@ -236,8 +283,10 @@ public class QuizFragment extends Fragment {
             viewModel.teksHasil = "Salah. Jawaban benar: " + benar;
             viewModel.listSalah.add(viewModel.soalSekarang + ": " + benar);
         }
+
         textHasil.setText(viewModel.teksHasil);
         updateSkor();
+        tandaiStatusTombolOpsi();
     }
 
     private void waktuHabis() {
@@ -253,7 +302,7 @@ public class QuizFragment extends Fragment {
 
         textHasil.setText(viewModel.teksHasil);
         updateSkor();
-        adapter.tandaiWaktuHabis();
+        tandaiStatusTombolOpsi();
     }
 
     private void selesaiSesi() {
@@ -264,15 +313,38 @@ public class QuizFragment extends Fragment {
         hentikanTimer();
         viewModel.sudahDijawab = true;
 
+        int nilai = viewModel.skorBenar * 100 / viewModel.jumlahSoal;
         int totalDetik = (int) Math.max(1, Math.round(viewModel.waktuTerpakaiMs / 1000.0));
 
-        // Simpan skor, nama, dan waktu ke leaderboard Top 3 sesuai level
-        simpanLeaderboard(
-                viewModel.levelTerpilih,
-                viewModel.namaPemain,
-                viewModel.skorBenar,
-                totalDetik
-        );
+        SharedPreferences prefs = requireContext()
+                .getSharedPreferences("PREF_SKOR_TERBAIK", Context.MODE_PRIVATE);
+        String levelKey = viewModel.levelTerpilih.toUpperCase();
+        String keySkor = "SKOR_" + levelKey;
+        String keyNama = "NAMA_" + levelKey;
+        String keyWaktu = "WAKTU_" + levelKey;
+
+        int skorLama = prefs.getInt(keySkor, 0);
+        int waktuLama = prefs.getInt(keyWaktu, Integer.MAX_VALUE);
+        if (waktuLama <= 0) {
+            waktuLama = Integer.MAX_VALUE;
+        }
+
+        SharedPreferences.Editor editor = prefs.edit();
+        boolean rekorBaru = (nilai > 0) &&
+                (nilai > skorLama || (nilai == skorLama && totalDetik < waktuLama));
+
+        if (rekorBaru) {
+            editor.putInt(keySkor, nilai);
+            editor.putString(keyNama, viewModel.namaPemain);
+            editor.putInt(keyWaktu, totalDetik);
+        }
+
+        Set<String> riwayatKata = new HashSet<>(prefs.getStringSet("RIWAYAT_KATA", new HashSet<>()));
+        for (String item : viewModel.listSalah) {
+            riwayatKata.add(item + "|" + viewModel.levelTerpilih);
+        }
+        editor.putStringSet("RIWAYAT_KATA", riwayatKata);
+        editor.apply();
 
         HasilKuisDialogFragment dialog = HasilKuisDialogFragment.newInstance(
                 viewModel.levelTerpilih,
@@ -304,58 +376,6 @@ public class QuizFragment extends Fragment {
             }
         }
         scan.close();
-    }
-
-    private static class EntriSkor {
-        String nama;
-        int skor;
-        long waktu;
-
-        EntriSkor(String nama, int skor, long waktu) {
-            this.nama = nama;
-            this.skor = skor;
-            this.waktu = waktu;
-        }
-    }
-
-    private void simpanLeaderboard(String level, String namaBaru, int skorBaru, long waktuDetikBaru) {
-        if (getContext() == null) return;
-
-        SharedPreferences prefs = requireContext().getSharedPreferences("PREF_SKOR_TERBAIK", Context.MODE_PRIVATE);
-        String levelKey = level.trim().toUpperCase(Locale.ROOT);
-
-        List<EntriSkor> daftarSkor = new ArrayList<>();
-
-        for (int i = 1; i <= 3; i++) {
-            String namaLama = prefs.getString("NAMA_" + levelKey + "_" + i, "");
-            int skorLama = prefs.getInt("SKOR_" + levelKey + "_" + i, 0);
-            long waktuLama = prefs.getLong("WAKTU_" + levelKey + "_" + i, Long.MAX_VALUE);
-
-            if (!namaLama.isEmpty()) {
-                daftarSkor.add(new EntriSkor(namaLama, skorLama, waktuLama));
-            }
-        }
-
-        String namaValid = (namaBaru == null || namaBaru.trim().isEmpty()) ? "Pemain" : namaBaru.trim();
-        daftarSkor.add(new EntriSkor(namaValid, skorBaru, waktuDetikBaru));
-
-        Collections.sort(daftarSkor, (a, b) -> {
-            if (b.skor != a.skor) {
-                return Integer.compare(b.skor, a.skor);
-            }
-            return Long.compare(a.waktu, b.waktu);
-        });
-
-        SharedPreferences.Editor editor = prefs.edit();
-        int batas = Math.min(3, daftarSkor.size());
-        for (int i = 0; i < batas; i++) {
-            int rank = i + 1;
-            EntriSkor item = daftarSkor.get(i);
-            editor.putString("NAMA_" + levelKey + "_" + rank, item.nama);
-            editor.putInt("SKOR_" + levelKey + "_" + rank, item.skor);
-            editor.putLong("WAKTU_" + levelKey + "_" + rank, item.waktu);
-        }
-        editor.apply();
     }
 
     private void updateSkor() {
