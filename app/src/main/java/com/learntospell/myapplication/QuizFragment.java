@@ -42,6 +42,8 @@ public class QuizFragment extends Fragment {
     private static final String TAG_TIMER = "Timer";
     private CountDownTimer timer;
     private long waktuMulaiSoalMs = 0;
+    private MaterialButton btnHint;
+    private TextView tvHint;
 
     @Nullable
     @Override
@@ -111,7 +113,12 @@ public class QuizFragment extends Fragment {
         textWaktu = view.findViewById(R.id.waktu);
         textSoal = view.findViewById(R.id.vocab);
         containerOpsi = view.findViewById(R.id.containerOpsi);
+        btnHint = view.findViewById(R.id.btnHint);
+        tvHint = view.findViewById(R.id.tvHint);
+
+
         Button tombolBerikutnya = view.findViewById(R.id.tombolBerikutnya);
+        btnHint.setOnClickListener(v -> tampilkanHint());
 
         tombolBerikutnya.setOnClickListener(v -> letsPlay());
 
@@ -198,7 +205,6 @@ public class QuizFragment extends Fragment {
             tandaiStatusTombolOpsi();
         }
     }
-
     private void tandaiStatusTombolOpsi() {
         String jawabanBenar = viewModel.kamus.get(viewModel.soalSekarang);
 
@@ -225,6 +231,7 @@ public class QuizFragment extends Fragment {
         textHasil.setText(viewModel.teksHasil);
         updateSkor();
         bangunOpsiDinamis();
+        perbaruiTampilanHint();
 
         long detikTersisa = (viewModel.sisaMs + 999) / 1000;
         textWaktu.setText(detikTersisa + " detik");
@@ -245,6 +252,7 @@ public class QuizFragment extends Fragment {
         viewModel.soalKe++;
         viewModel.sudahDijawab = false;
         viewModel.posisiDipilih = -1;
+        viewModel.hintSudahDigunakan = false;
         viewModel.teksHasil = "";
         viewModel.opsiSekarang.clear();
 
@@ -262,7 +270,7 @@ public class QuizFragment extends Fragment {
 
         textSoal.setText(viewModel.soalSekarang);
         updateSkor();
-        bangunOpsiDinamis();
+        bangunOpsiDinamis();perbaruiTampilanHint();
 
         viewModel.sisaMs = QuizViewModel.DURASI_SOAL;
         mulaiTimer(viewModel.sisaMs);
@@ -287,6 +295,7 @@ public class QuizFragment extends Fragment {
         textHasil.setText(viewModel.teksHasil);
         updateSkor();
         tandaiStatusTombolOpsi();
+        perbaruiTampilanHint();
     }
 
     private void waktuHabis() {
@@ -303,6 +312,7 @@ public class QuizFragment extends Fragment {
         textHasil.setText(viewModel.teksHasil);
         updateSkor();
         tandaiStatusTombolOpsi();
+        perbaruiTampilanHint();
     }
 
     private void selesaiSesi() {
@@ -450,6 +460,36 @@ public class QuizFragment extends Fragment {
             }
         }
         return null;
+    }
+
+    private void tampilkanHint(){
+        if (viewModel.sudahDijawab || viewModel.hintSudahDigunakan){
+            return;
+        }
+        String benar = viewModel.kamus.get(viewModel.soalSekarang);
+
+        if (benar != null && !benar.isEmpty()){
+            viewModel.hintSudahDigunakan = true;
+            perbaruiTampilanHint();
+        }
+    }
+
+    private void perbaruiTampilanHint(){
+        if (viewModel.hintSudahDigunakan){
+            String benar = viewModel.kamus.get(viewModel.soalSekarang);
+
+            if (benar != null && !benar.isEmpty()){
+                tvHint.setText("Clue: awalan '" + benar.charAt(0) + "' (" + benar.length() + " huruf)");
+                tvHint.setVisibility(View.VISIBLE);
+            }
+            btnHint.setEnabled(false);
+        }
+        else{
+            tvHint.setText("");
+            tvHint.setVisibility(View.GONE);
+
+            btnHint.setEnabled(!viewModel.sudahDijawab);
+        }
     }
 
     @Override

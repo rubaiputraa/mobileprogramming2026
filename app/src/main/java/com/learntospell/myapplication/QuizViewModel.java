@@ -26,6 +26,7 @@ public class QuizViewModel extends ViewModel {
     public ArrayList<String> listSalah = new ArrayList<>();
 
     public boolean sudahDijawab = false;
+    public  boolean hintSudahDigunakan = false;
     public int posisiDipilih = -1; // -1: belum dijawab, -2: waktu habis, >=0: indeks opsi dipilih
     public String teksHasil = "";
 
@@ -44,6 +45,7 @@ public class QuizViewModel extends ViewModel {
         listSalah.clear();
         sudahDijawab = false;
         posisiDipilih = -1;
+        hintSudahDigunakan = false;
         teksHasil = "";
         sisaMs = DURASI_SOAL;
         waktuTerpakaiMs = 0;
